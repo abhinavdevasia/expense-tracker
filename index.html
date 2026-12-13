@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6366f1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <section class="card auth" id="auth" aria-label="Log in or create an account">
+    <div class="auth-head">
+      <div class="logo">💰</div>
+      <h1>Expense Tracker</h1>
+      <p>Track income and spending, privately.</p>
+    </div>
+    <div class="auth-body">
+    <p class="hint">Each account's data is encrypted in this browser and can only be opened with its password.</p>
+    <div class="tabs">
+      <button type="button" class="tab active" id="tabLogin">Log in</button>
+      <button type="button" class="tab" id="tabRegister">Create account</button>
+    </div>
+    <form id="authForm" novalidate>
+      <label for="authUser">Username</label>
+      <input id="authUser" type="text" autocomplete="username" maxlength="30" autocapitalize="none" spellcheck="false">
+      <div id="recWrap" hidden>
+        <label for="authRec">Recovery key</label>
+        <input id="authRec" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+      </div>
+      <label for="authPass" id="passLabel">Password</label>
+      <input id="authPass" type="password" autocomplete="current-password">
+      <div id="confirmWrap" hidden>
+        <label for="authPass2">Confirm password</label>
+        <input id="authPass2" type="password" autocomplete="new-password">
+        <p class="hint">Use at least 8 characters. Usernames can contain letters, numbers, dots, dashes and underscores. After sign-up you will get a recovery key; it is the only way to reset a forgotten password.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="keepBox" checked> Stay signed in on this tab (survives refresh)</label>
+      <div class="error" id="authMsg" role="alert"></div>
+      <button class="primary" id="authBtn" type="submit">Log in</button>
+      <button class="link" id="forgotBtn" type="button">Forgot password?</button>
+    </form>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+  <header class="topbar">
+    <h1>💰 Expense Tracker</h1>
+    <div class="user">
+      <span id="userLabel"></span>
+      <button class="small" id="newRecBtn" type="button">New recovery key</button>
+      <button class="small" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="Summary">
+    <div class="card stat s-income"><span class="ico">📥</span><small>Total Income</small><strong class="income" id="totalIncome">0.00</strong></div>
+    <div class="card stat s-expense"><span class="ico">📤</span><small>Total Expenses</small><strong class="expense" id="totalExpense">0.00</strong></div>
+    <div class="card stat s-balance"><span class="ico">💼</span><small>Balance</small><strong id="balance">0.00</strong></div>
+  </section>
+
+  <section class="card export" aria-label="Export data">
+    <div>
+      <h2>Export Data</h2>
+      <span class="hint">Daily and monthly report as an Excel file</span>
+    </div>
+    <div class="exp-controls">
+      <div>
+        <label for="exportMonth">Month (type or pick)</label>
+        <div class="month-field">
+          <input id="exportMonth" type="text" inputmode="numeric" placeholder="YYYY-MM" maxlength="7" autocomplete="off">
+          <button class="small cal" id="calBtn" type="button" aria-label="Open month picker">📅</button>
+          <div class="mpop" id="mpop" hidden>
+            <div class="mhead">
+              <button type="button" class="small" id="yPrev" aria-label="Previous year">‹</button>
+              <b id="yLabel"></b>
+              <button type="button" class="small" id="yNext" aria-label="Next year">›</button>
+            </div>
+            <div class="mgrid" id="mgrid"></div>
+          </div>
+        </div>
+      </div>
+      <button class="primary" id="exportBtn" type="button">⬇ Download Excel</button>
+    </div>
+    <div class="error" id="exportMsg" role="status"></div>
+  </section>
+
+  <div class="layout">
+    <section class="card">
+      <h2 id="formTitle">Add Transaction</h2>
+      <div id="formWrap">
+        <div class="radio" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="type" value="income"> Income</label>
+          <label><input type="radio" name="type" value="expense" checked> Expense</label>
+        </div>
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+        <label for="category">Category</label>
+        <select id="category"></select>
+        <label for="date">Date</label>
+        <input id="date" type="date">
+        <label for="description">Description</label>
+        <input id="description" type="text" maxlength="80" placeholder="e.g. Lunch with friends">
+        <div class="error" id="error" role="alert"></div>
+        <button class="primary" id="saveBtn" type="button">Add Transaction</button>
+        <button class="ghost" id="cancelBtn" type="button" hidden>Cancel Edit</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Transactions</h2>
+      <div class="filters">
+        <div>
+          <label for="filterType">Type</label>
+          <select id="filterType">
+            <option value="all">All</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+        <div>
+          <label for="filterCategory">Category</label>
+          <select id="filterCategory"></select>
+        </div>
+      </div>
+      <ul id="list"></ul>
+    </section>
+  </div>
+  </div>
+</div>
+
+<div class="modal" id="recoveryModal" hidden role="dialog" aria-modal="true" aria-labelledby="recTitle">
+  <div class="card modal-card">
+    <h2 id="recTitle">Save your recovery key</h2>
+    <p class="hint">If you forget your password, this key is the only way to get your data back. Keep it somewhere safe, such as a password manager or paper. It is shown only once, and any older key stops working.</p>
+    <div class="reckey" id="recoveryKey"></div>
+    <div class="modal-actions">
+      <button class="small" id="recCopy" type="button">Copy</button>
+      <button class="small" id="recDownload" type="button">Download .txt</button>
+    </div>
+    <label class="check"><input type="checkbox" id="recSaved"> I have saved my recovery key</label>
+    <button class="primary" id="recDone" type="button" disabled>Continue</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
